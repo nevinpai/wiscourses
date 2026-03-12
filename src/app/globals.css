@@ -1,0 +1,409 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0a0a;
+  --bg-elevated: #111111;
+  --bg-card: #161616;
+  --bg-input: #1e1e1e;
+  --border: #272727;
+  --border-muted: #1e1e1e;
+  --text: rgba(255, 255, 255, 0.87);
+  --text-secondary: #888888;
+  --text-muted: #555555;
+  --accent: #c5050c;
+  --accent-hover: #a30409;
+  --accent-dim: rgba(197, 5, 12, 0.12);
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { color-scheme: dark; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+
+a { color: inherit; text-decoration: none; }
+
+::selection { background: rgba(197, 5, 12, 0.3); }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-elevated); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #404040; }
+
+/* ── Reusable hover utilities ───────────────── */
+
+.link-hover {
+  color: var(--text-secondary);
+  transition: color 0.15s;
+}
+.link-hover:hover { color: var(--text); }
+
+.card-hover {
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.card-hover:hover {
+  border-color: #3a3a3a !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+}
+
+/* Subject chips on home page */
+.subject-chip {
+  display: block;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.subject-chip:hover {
+  border-color: #3a3a3a;
+  transform: translateY(-1px);
+}
+
+/* Filter chips in search */
+.filter-chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  background: transparent;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.filter-chip:hover {
+  border-color: #3a3a3a;
+  color: var(--text);
+}
+.filter-chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.filter-row-chip {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 0;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.filter-row-chip:hover { color: var(--text); }
+.filter-row-chip.active { color: var(--accent); font-weight: 500; }
+
+/* Enroll / external links */
+.external-link {
+  display: block;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
+  transition: border-color 0.15s, color 0.15s;
+  text-decoration: none;
+}
+.external-link:hover {
+  border-color: #3a3a3a;
+  color: var(--text);
+}
+
+/* Madgrades link */
+.madgrades-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.15s;
+  text-decoration: none;
+  width: 100%;
+  justify-content: center;
+}
+.madgrades-link:hover {
+  border-color: #3a3a3a;
+  color: var(--text);
+}
+
+/* Breadcrumb links */
+.breadcrumb-link {
+  color: var(--text-secondary);
+  transition: color 0.15s;
+}
+.breadcrumb-link:hover { color: var(--text); }
+
+/* Course card */
+.course-card-wrap { display: block; text-decoration: none; }
+.course-card-inner {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  height: 100%;
+}
+.course-card-wrap:hover .course-card-inner {
+  border-color: #3a3a3a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+}
+
+/* Auth button */
+.auth-btn-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px 3px 3px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 13px;
+  transition: border-color 0.15s;
+}
+.auth-btn-user:hover { border-color: #3a3a3a; }
+
+.auth-btn-signin {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.auth-btn-signin:hover { background: var(--accent-hover); }
+
+.dropdown-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  transition: background 0.1s;
+}
+.dropdown-item:hover { background: var(--bg-elevated); }
+
+/* Nav link */
+.nav-link {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+.nav-link:hover {
+  color: var(--text);
+  background: var(--bg-card);
+}
+
+/* Try-example chips */
+.try-chip {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  transition: border-color 0.15s, color 0.15s;
+}
+.try-chip:hover {
+  border-color: #3a3a3a;
+  color: var(--text);
+}
+
+/* Search result "see all" button */
+.search-see-all {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--accent);
+  transition: background 0.1s;
+}
+.search-see-all:hover { background: var(--bg-elevated); }
+
+/* Search suggestion item */
+.search-suggestion {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.1s;
+  color: var(--text);
+}
+.search-suggestion:hover,
+.search-suggestion.selected { background: var(--bg-elevated); }
+
+/* Home CTA button */
+.cta-btn {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 20px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.cta-btn:hover { background: var(--accent-hover); }
+
+/* Comment form submit */
+.submit-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+.submit-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Write-review / cancel buttons in CommentSection */
+.review-btn-primary {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.review-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.review-btn-cancel {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.review-btn-cancel:hover { border-color: #3a3a3a; color: var(--text); }
+
+.signin-btn {
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.signin-btn:hover { border-color: #3a3a3a; color: var(--text); }
+
+/* Google sign-in button */
+.google-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.google-btn:hover { border-color: #3a3a3a; }
+
+/* Textarea focus */
+.review-textarea {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+  line-height: 1.6;
+  transition: border-color 0.15s;
+}
+.review-textarea:focus { border-color: var(--accent); }
+
+/* Star button */
+.star-btn {
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  display: flex;
+  transition: transform 0.1s;
+}
+.star-btn:active { transform: scale(0.9); }
+
+/* Pulse animation for loading skeletons */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.skeleton { animation: pulse 1.5s ease-in-out infinite; }
+
+/* Spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { animation: spin 0.8s linear infinite; }
