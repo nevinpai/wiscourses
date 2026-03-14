@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const POPULAR_SUBJECTS = [
-  { code: "CS", name: "Computer Sciences" },
+  { code: "COMP SCI", name: "Computer Sciences" },
   { code: "MATH", name: "Mathematics" },
   { code: "STAT", name: "Statistics" },
   { code: "ECON", name: "Economics" },

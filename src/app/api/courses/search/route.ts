@@ -16,10 +16,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ courses: [], total: 0 });
   }
 
+  const q = query.trim();
+
+  // Try DB first (fast, includes seeded catalog); fall back to UW API if unavailable
+  let dbResults: Awaited<ReturnType<typeof prisma.course.findMany<object>>> = [];
   try {
-    // Search DB first (fast, includes seeded catalog)
-    const q = query.trim();
-    const dbResults = await prisma.course.findMany({
+    dbResults = await prisma.course.findMany({
       where: {
         OR: [
           { name: { contains: q, mode: "insensitive" } },
@@ -40,9 +42,12 @@ export async function GET(request: NextRequest) {
         _count: { select: { comments: true } },
       },
     });
+  } catch {
+    // DB unavailable (e.g. DATABASE_URL not set)
+  }
 
-    // If DB has enough results, return them directly
-    if (dbResults.length >= Math.min(limit, 5)) {
+  // If DB has enough results, return them directly
+  if (dbResults.length >= Math.min(limit, 5)) {
       let filtered = dbResults;
       if (credits) {
         filtered = filtered.filter((c) => {
@@ -67,9 +72,10 @@ export async function GET(request: NextRequest) {
         commentCount: c._count.comments,
       }));
       return NextResponse.json({ courses, total: courses.length });
-    }
+  }
 
-    // Fall back to UW API and enrich with DB ratings
+  // Fall back to UW API and enrich with DB ratings when available
+  try {
     const uwCourses = await searchCourses(q, term, Math.min(limit * 3, 60));
 
     let filtered = uwCourses;
@@ -79,12 +85,17 @@ export async function GET(request: NextRequest) {
 
     const sliced = filtered.slice(0, limit);
     const uuids = sliced.map((c) => c.uuid).filter(Boolean);
-    const dbEnrich = uuids.length > 0
-      ? await prisma.course.findMany({
-          where: { uuid: { in: uuids } },
-          select: { uuid: true, avgRating: true, ratingCount: true, _count: { select: { comments: true } } },
-        })
-      : [];
+    let dbEnrich: Array<{ uuid: string; avgRating: number | null; ratingCount: number; _count: { comments: number } }> = [];
+    try {
+      dbEnrich = uuids.length > 0
+        ? await prisma.course.findMany({
+            where: { uuid: { in: uuids } },
+            select: { uuid: true, avgRating: true, ratingCount: true, _count: { select: { comments: true } } },
+          })
+        : [];
+    } catch {
+      // DB unavailable
+    }
     const dbMap = new Map(dbEnrich.map((c) => [c.uuid, c]));
 
     const courses = sliced.map((c) => {
@@ -95,6 +106,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ courses, total: filtered.length });
   } catch (error) {
     console.error("Search error:", error);
-    return NextResponse.json({ error: "Search failed", courses: [], total: 0 }, { status: 500 });
+    return NextResponse.json({ courses: [], total: 0 });
   }
 }

@@ -130,5 +130,51 @@ export async function searchCourseBySlug(slug: string): Promise<UWCourse | null>
         parts.slice(0, -1).join("-")
   );
 
-  return match ?? courses[0] ?? null;
+  if (match) return match;
+  if (courses.length > 0) return courses[0];
+
+  // Fallback: check DB for demo/seeded courses (e.g. when API is unavailable)
+  const dbCourse = await getCourseBySlugFromDb(slug);
+  return dbCourse;
+}
+
+async function getCourseBySlugFromDb(slug: string): Promise<UWCourse | null> {
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const { slugToCourseIdentifier } = await import("@/lib/utils");
+
+    const { subjectCode, number } = slugToCourseIdentifier(slug);
+    if (!number) return null;
+
+    // Match CS/COMP SCI and similar aliases
+    const subjectVariants =
+      subjectCode === "CS" ? ["CS", "COMP SCI"] :
+      subjectCode === "COMP SCI" ? ["COMP SCI", "CS"] :
+      [subjectCode];
+
+    const course = await prisma.course.findFirst({
+      where: {
+        number,
+        subjectCode: { in: subjectVariants },
+      },
+    });
+
+    if (!course) return null;
+
+    return {
+      uuid: course.uuid,
+      name: course.name,
+      number: course.number,
+      subjectCode: course.subjectCode,
+      subject: course.subject,
+      credits: course.credits,
+      description: course.description ?? undefined,
+      requisites: course.requisites ?? undefined,
+      breadths: course.breadths,
+      level: course.level ?? undefined,
+      madgradesUrl: course.madgradesUrl ?? getMadgradesUrl(course.subjectCode, course.number),
+    };
+  } catch {
+    return null;
+  }
 }

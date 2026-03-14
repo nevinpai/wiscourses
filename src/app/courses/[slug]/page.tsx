@@ -28,25 +28,34 @@ async function getCourseData(slug: string) {
   const [session, uwCourse] = await Promise.all([auth(), searchCourseBySlug(slug)]);
   if (!uwCourse) return null;
 
-  const dbCourse = await prisma.course.findUnique({
-    where: { uuid: uwCourse.uuid },
-    include: {
-      comments: {
-        include: { user: { select: { name: true, image: true } } },
-        orderBy: { createdAt: "desc" },
+  let dbCourse = null as Awaited<ReturnType<typeof prisma.course.findUnique>> | null;
+  try {
+    dbCourse = await prisma.course.findUnique({
+      where: { uuid: uwCourse.uuid },
+      include: {
+        comments: {
+          include: { user: { select: { name: true, image: true } } },
+          orderBy: { createdAt: "desc" },
+        },
       },
-    },
-  });
+    });
+  } catch {
+    // DB unavailable — show course from API without reviews
+  }
 
   let userComment = null;
   let userRating = null;
 
   if (session?.user?.id && dbCourse) {
-    userComment = dbCourse.comments.find((c) => c.userId === session.user.id) ?? null;
-    const rating = await prisma.rating.findUnique({
-      where: { userId_courseId: { userId: session.user.id, courseId: dbCourse.id } },
-    });
-    userRating = rating?.score ?? null;
+    try {
+      userComment = dbCourse.comments.find((c) => c.userId === session.user.id) ?? null;
+      const rating = await prisma.rating.findUnique({
+        where: { userId_courseId: { userId: session.user.id, courseId: dbCourse.id } },
+      });
+      userRating = rating?.score ?? null;
+    } catch {
+      // DB unavailable
+    }
   }
 
   return { uwCourse, dbCourse, session, userComment, userRating };
@@ -59,13 +68,78 @@ export default async function CoursePage({ params }: CoursePageProps) {
 
   const { uwCourse, dbCourse, session, userComment, userRating } = data;
 
-  const comments = (dbCourse?.comments ?? []).map((c) => ({
-    id: c.id, text: c.text, rating: c.rating,
-    createdAt: c.createdAt.toISOString(), user: c.user,
+  // Base comments/ratings from DB
+  let comments = (dbCourse?.comments ?? []).map((c) => ({
+    id: c.id,
+    text: c.text,
+    rating: c.rating,
+    createdAt: c.createdAt.toISOString(),
+    user: c.user,
   }));
 
-  const avgRating = dbCourse?.avgRating ?? null;
-  const ratingCount = dbCourse?.ratingCount ?? 0;
+  let avgRating = dbCourse?.avgRating ?? null;
+  let ratingCount = dbCourse?.ratingCount ?? 0;
+
+  // Local demo-only fallback for COMP SCI 577 and ENGL 150 when no DB reviews
+  if (comments.length === 0) {
+    if (slug === "comp-sci-577") {
+      const demoComments = [
+        {
+          id: "demo-cs577-1",
+          text: "Genuinely one of the best CS courses at UW. The algorithm analysis is rigorous — expect to spend serious time on problem sets. Backtracking and dynamic programming sections are dense but incredibly rewarding.",
+          rating: 5,
+          user: { name: "Alex Chen", image: null },
+        },
+        {
+          id: "demo-cs577-2",
+          text: "Hardest course I’ve taken, but also the one I learned the most from. Problem sets are brutal but make interviews and later classes feel much easier.",
+          rating: 4,
+          user: { name: "Maya Patel", image: null },
+        },
+        {
+          id: "demo-cs577-3",
+          text: "Do not underestimate this class. Exams are tough and you really need to keep up weekly, but it’s amazing prep for big tech interviews.",
+          rating: 4,
+          user: { name: "Jordan Smith", image: null },
+        },
+      ];
+      comments = demoComments.map((c) => ({
+        ...c,
+        createdAt: new Date().toISOString(),
+      }));
+      ratingCount = demoComments.length;
+      avgRating =
+        demoComments.reduce((sum, c) => sum + c.rating, 0) / demoComments.length;
+    } else if (slug === "engl-150") {
+      const demoComments = [
+        {
+          id: "demo-engl150-1",
+          text: "Much more useful than I expected from a gen-ed. Lots of focus on revision and argument structure, not just grammar drills.",
+          rating: 5,
+          user: { name: "Taylor Kim", image: null },
+        },
+        {
+          id: "demo-engl150-2",
+          text: "Workload is reasonable — a few major essays with real feedback. Great option if you want to become more confident with academic writing.",
+          rating: 4,
+          user: { name: "Sam Rivera", image: null },
+        },
+        {
+          id: "demo-engl150-3",
+          text: "Peer review is actually helpful here. You get a lot of chances to revise and improve, which made later writing-heavy classes easier.",
+          rating: 4,
+          user: { name: "Alex Chen", image: null },
+        },
+      ];
+      comments = demoComments.map((c) => ({
+        ...c,
+        createdAt: new Date().toISOString(),
+      }));
+      ratingCount = demoComments.length;
+      avgRating =
+        demoComments.reduce((sum, c) => sum + c.rating, 0) / demoComments.length;
+    }
+  }
 
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "32px 24px" }}>
@@ -143,6 +217,7 @@ export default async function CoursePage({ params }: CoursePageProps) {
                 slug={slug}
                 comments={comments}
                 userComment={userComment ? { ...userComment, createdAt: userComment.createdAt.toString() } : null}
+                isLoggedIn={!!session}
               />
             </Suspense>
           </div>

@@ -1,7 +1,6 @@
-"use client";
+'use client';
 
 import { useState } from "react";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { CommentForm } from "@/components/CommentForm";
 import { formatDistanceToNow } from "@/lib/date-utils";
@@ -19,10 +18,10 @@ interface CommentSectionProps {
   slug: string;
   comments: Comment[];
   userComment?: Comment | null;
+  isLoggedIn: boolean;
 }
 
-export function CommentSection({ courseId, slug, comments, userComment }: CommentSectionProps) {
-  const { data: session } = useSession();
+export function CommentSection({ courseId, slug, comments, userComment, isLoggedIn }: CommentSectionProps) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
 
@@ -34,7 +33,7 @@ export function CommentSection({ courseId, slug, comments, userComment }: Commen
           Reviews{comments.length > 0 && ` (${comments.length})`}
         </p>
 
-        {session ? (
+        {isLoggedIn ? (
           !userComment && (
             <button
               onClick={() => setShowForm(!showForm)}
@@ -51,7 +50,7 @@ export function CommentSection({ courseId, slug, comments, userComment }: Commen
       </div>
 
       {/* Your review */}
-      {session && userComment && (
+      {isLoggedIn && userComment && (
         <div style={{ border: "1px solid rgba(197,5,12,0.25)", borderRadius: "8px", marginBottom: "16px", overflow: "hidden" }}>
           <div style={{ padding: "8px 16px", background: "rgba(197,5,12,0.07)", borderBottom: "1px solid rgba(197,5,12,0.15)" }}>
             <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--accent)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
@@ -76,14 +75,14 @@ export function CommentSection({ courseId, slug, comments, userComment }: Commen
       )}
 
       {/* New review form */}
-      {session && !userComment && showForm && (
+      {isLoggedIn && !userComment && showForm && (
         <div style={{ marginBottom: "20px" }}>
           <CommentForm courseId={courseId} slug={slug} onSuccess={() => setShowForm(false)} />
         </div>
       )}
 
       {/* Sign-in prompt */}
-      {!session && (
+      {!isLoggedIn && (
         <div style={{ border: "1px dashed var(--border)", borderRadius: "8px", padding: "28px", textAlign: "center", marginBottom: comments.length > 0 ? "20px" : "0" }}>
           <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "4px" }}>
             Share your experience

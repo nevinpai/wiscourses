@@ -4,7 +4,7 @@ import { CourseCard } from "@/components/CourseCard";
 import { prisma } from "@/lib/prisma";
 
 const SUBJECTS = [
-  { code: "CS", name: "Computer Sciences" },
+  { code: "COMP SCI", name: "Computer Sciences" },
   { code: "MATH", name: "Mathematics" },
   { code: "STAT", name: "Statistics" },
   { code: "ECON", name: "Economics" },
@@ -71,7 +71,7 @@ export default async function HomePage() {
 
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "8px", marginTop: "16px" }}>
             <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Try:</span>
-            {["CS 577", "MATH 234", "Introduction to Psychology", "Organic Chemistry"].map((ex) => (
+            {["COMP SCI 577", "MATH 234", "Introduction to Psychology", "Organic Chemistry"].map((ex) => (
               <Link key={ex} href={`/search?q=${encodeURIComponent(ex)}`} className="try-chip">
                 {ex}
               </Link>
@@ -138,8 +138,8 @@ export default async function HomePage() {
             <p style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "24px" }}>
               Search for a course you&apos;ve taken and leave the first rating.
             </p>
-            <Link href="/search?q=CS" className="cta-btn">
-              Browse CS courses
+            <Link href="/search?q=COMP%20SCI" className="cta-btn">
+              Browse COMP SCI courses
             </Link>
           </section>
         )}

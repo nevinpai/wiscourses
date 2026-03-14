@@ -228,7 +228,7 @@ export function SearchBar({
           )}
           {suggestions.map((s, i) => (
             <button
-              key={s.slug}
+              key={`${s.slug}-${i}`}
               type="button"
               onClick={() => {
                 router.push(`/courses/${s.slug}`);

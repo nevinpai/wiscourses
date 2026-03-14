@@ -38,28 +38,33 @@ async function SearchResults({ query, subject, credits, breadth }: {
 
   const q = query.trim();
 
-  // Try DB first (fast, uses seeded catalog)
-  const dbResults = await prisma.course.findMany({
-    where: {
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { subjectCode: { contains: q, mode: "insensitive" } },
-        { number: { contains: q, mode: "insensitive" } },
-        { subject: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-      ],
-      ...(subject ? { subjectCode: { equals: subject, mode: "insensitive" } } : {}),
-      ...(breadth ? { breadths: { has: breadth } } : {}),
-    },
-    orderBy: [{ ratingCount: "desc" }, { name: "asc" }],
-    take: 60,
-    select: {
-      uuid: true, name: true, number: true, subjectCode: true, subject: true,
-      credits: true, description: true, breadths: true, level: true,
-      madgradesUrl: true, avgRating: true, ratingCount: true,
-      _count: { select: { comments: true } },
-    },
-  });
+  // Try DB first (fast, uses seeded catalog); fall back to UW API if DB unavailable
+  let dbResults: Awaited<ReturnType<typeof prisma.course.findMany>> = [];
+  try {
+    dbResults = await prisma.course.findMany({
+      where: {
+        OR: [
+          { name: { contains: q, mode: "insensitive" } },
+          { subjectCode: { contains: q, mode: "insensitive" } },
+          { number: { contains: q, mode: "insensitive" } },
+          { subject: { contains: q, mode: "insensitive" } },
+          { description: { contains: q, mode: "insensitive" } },
+        ],
+        ...(subject ? { subjectCode: { equals: subject, mode: "insensitive" } } : {}),
+        ...(breadth ? { breadths: { has: breadth } } : {}),
+      },
+      orderBy: [{ ratingCount: "desc" }, { name: "asc" }],
+      take: 60,
+      select: {
+        uuid: true, name: true, number: true, subjectCode: true, subject: true,
+        credits: true, description: true, breadths: true, level: true,
+        madgradesUrl: true, avgRating: true, ratingCount: true,
+        _count: { select: { comments: true } },
+      },
+    });
+  } catch {
+    // DB unavailable (e.g. DATABASE_URL not set) — will use UW API below
+  }
 
   let enriched: Array<{
     uuid: string; name: string; number: string; subjectCode: string; subject: string;
@@ -84,9 +89,14 @@ async function SearchResults({ query, subject, credits, breadth }: {
     if (breadth) uwCourses = uwCourses.filter((c) => c.breadths.some((b) => b.toLowerCase().includes(breadth.toLowerCase())));
 
     const uuids = uwCourses.map((c) => c.uuid).filter(Boolean);
-    const dbEnrich = uuids.length > 0
-      ? await prisma.course.findMany({ where: { uuid: { in: uuids } }, select: { uuid: true, avgRating: true, ratingCount: true, _count: { select: { comments: true } } } })
-      : [];
+    let dbEnrich: Array<{ uuid: string; avgRating: number | null; ratingCount: number; _count: { comments: number } }> = [];
+    try {
+      dbEnrich = uuids.length > 0
+        ? await prisma.course.findMany({ where: { uuid: { in: uuids } }, select: { uuid: true, avgRating: true, ratingCount: true, _count: { select: { comments: true } } } })
+        : [];
+    } catch {
+      // DB unavailable — continue without ratings
+    }
     const dbMap = new Map(dbEnrich.map((c) => [c.uuid, c]));
     enriched = uwCourses.map((c) => {
       const db = dbMap.get(c.uuid);
@@ -112,9 +122,9 @@ async function SearchResults({ query, subject, credits, breadth }: {
         {total === 1 ? "course" : "courses"} for <span style={{ color: "var(--text)" }}>&ldquo;{query}&rdquo;</span>
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        {enriched.map((course) => (
+        {enriched.map((course, index) => (
           <CourseCard
-            key={course.uuid}
+            key={`${course.uuid}-${course.subjectCode}-${course.number}-${index}`}
             name={course.name}
             number={course.number}
             subjectCode={course.subjectCode}

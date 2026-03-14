@@ -74,6 +74,36 @@ const SUBJECTS = [
   "SOC", "ANTHRO", "MUSIC", "ART", "PHIL",
 ];
 
+// ─── Hardcoded demo courses (used when UW API doesn't return them) ─────────────
+
+const DEMO_CS577 = {
+  uuid: "DEMO-CS-577",
+  name: "Introduction to Algorithms",
+  number: "577",
+  subjectCode: "COMP SCI",
+  subject: "COMPUTER SCIENCES",
+  credits: "3",
+  description: "Design and analysis of algorithms. Dynamic programming, greedy algorithms, divide-and-conquer, graph algorithms, NP-completeness.",
+  requisites: "COMP SCI 400 or graduate/professional standing",
+  breadths: [] as string[],
+  level: "Intermediate",
+  madgradesUrl: "https://madgrades.com/courses/comp-sci-577",
+};
+
+const DEMO_ENGL150 = {
+  uuid: "DEMO-ENGL-150",
+  name: "Introduction to College Composition",
+  number: "150",
+  subjectCode: "ENGL",
+  subject: "ENGLISH",
+  credits: "3",
+  description: "Introduction to academic writing. Focus on argumentation, research, and revision.",
+  requisites: null as string | null,
+  breadths: ["Communication"] as string[],
+  level: "Elementary",
+  madgradesUrl: "https://madgrades.com/courses/engl-150",
+};
+
 // ─── Demo data ───────────────────────────────────────────────────────────────
 
 const DEMO_USERS = [
@@ -192,12 +222,12 @@ async function main() {
 
   // 3. Add demo ratings & comments for CS 577
   console.log("Seeding CS 577 demo data...");
-  const cs577 = await prisma.course.findFirst({
+  let cs577Final = await prisma.course.findFirst({
     where: { subjectCode: { in: ["CS", "COMP SCI"] }, number: "577" },
   });
 
-  if (!cs577) {
-    console.log("  ⚠ CS 577 not found in DB — fetching directly from UW API...");
+  if (!cs577Final) {
+    console.log("  ⚠ CS 577 not found in DB — fetching from UW API...");
     const hits = await fetchCourses("COMP SCI 577", 5);
     const hit = hits.find((h) => h.catalogNumber === "577");
     if (hit) {
@@ -215,12 +245,18 @@ async function main() {
           madgradesUrl: madgradesUrl(subjectCode, hit.catalogNumber),
         },
       });
+    } else {
+      console.log("  ⚠ UW API returned no CS 577 — using hardcoded demo course");
+      await prisma.course.upsert({
+        where: { uuid: DEMO_CS577.uuid },
+        update: {},
+        create: DEMO_CS577,
+      });
     }
+    cs577Final = await prisma.course.findFirst({
+      where: { subjectCode: { in: ["CS", "COMP SCI"] }, number: "577" },
+    });
   }
-
-  const cs577Final = await prisma.course.findFirst({
-    where: { subjectCode: { in: ["CS", "COMP SCI"] }, number: "577" },
-  });
 
   if (cs577Final) {
     await seedDemoData(cs577Final.id, CS577_COMMENTS);
@@ -236,7 +272,7 @@ async function main() {
   });
 
   if (!engl150) {
-    console.log("  ⚠ ENGL 150 not found — fetching directly...");
+    console.log("  ⚠ ENGL 150 not found — fetching from UW API...");
     const hits = await fetchCourses("ENGL 150", 5);
     const hit = hits.find((h) => h.catalogNumber === "150" && h.subject?.shortDescription === "ENGL");
     if (hit) {
@@ -253,6 +289,13 @@ async function main() {
           level: hit.levels?.[0]?.description ?? null,
           madgradesUrl: madgradesUrl(subjectCode, hit.catalogNumber),
         },
+      });
+    } else {
+      console.log("  ⚠ UW API returned no ENGL 150 — using hardcoded demo course");
+      await prisma.course.upsert({
+        where: { uuid: DEMO_ENGL150.uuid },
+        update: {},
+        create: DEMO_ENGL150,
       });
     }
     engl150 = await prisma.course.findFirst({ where: { subjectCode: "ENGL", number: "150" } });
